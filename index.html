@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pintar SD v2 - Kelas 1, 2 & 3</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <meta name="theme-color" content="#1982c4" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Pintar SD" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-top: #dff4ff;
+      --bg-bottom: #e8fbe5;
+      --primary: #ff595e;
+      --primary-dark: #d6363b;
+      --blue: #1982c4;
+      --blue-dark: #115d8c;
+      --green: #38b000;
+      --green-dark: #267a00;
+      --yellow: #ffca3a;
+      --yellow-dark: #d9a30e;
+      --purple: #6a4c93;
+      --purple-dark: #4b336b;
+      --orange: #ff924c;
+      --orange-dark: #d96b27;
+      --teal: #0ca678;
+      --teal-dark: #087f5b;
+      --surface: rgba(255, 255, 255, 0.96);
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted-text: #64748b;
+    }
+
+    body.night-mode {
+      --bg-top: #141834;
+      --bg-bottom: #1c2b3a;
+      --surface: rgba(30, 36, 70, 0.95);
+      --card: #28305c;
+      --border: #3d4882;
+      --text: #f1f5f9;
+      --muted-text: #cbd5e1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Fredoka', 'Comic Sans MS', sans-serif;
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      min-height: 100vh;
+      color: var(--text);
+      padding-bottom: 40px;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    /* Layar Kunci Password */
+    .lock-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 3000;
+      background: linear-gradient(150deg, #1982c4 0%, #6a4c93 55%, #ff595e 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .lock-overlay.hidden { display: none; }
+
+    .lock-box {
+      background: #ffffff;
+      color: #1e293b;
+      width: 100%;
+      max-width: 390px;
+      border-radius: 30px;
+      padding: 26px 22px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+      border: 5px solid #ffca3a;
+    }
+    .lock-box.shake { animation: shake 0.4s; }
+    .lock-icon { font-size: 3.2rem; display: inline-block; margin-bottom: 6px; animation: bounce 2s infinite; }
+    .lock-title { font-size: 1.5rem; color: var(--purple); margin-bottom: 4px; }
+    .lock-sub { font-size: 0.94rem; color: #64748b; margin-bottom: 16px; line-height: 1.4; }
+
+    .pin-wrap { display: flex; gap: 8px; margin-bottom: 10px; }
+    .pin-input {
+      flex: 1;
+      font-family: inherit;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: 4px;
+      text-align: center;
+      padding: 11px 12px;
+      border-radius: 16px;
+      border: 3px solid #cbd5e1;
+      background: #f8fafc;
+      outline: none;
+    }
+    .pin-input:focus { border-color: var(--blue); background: #fff; }
+    .eye-btn {
+      border: none;
+      background: #f1f5f9;
+      border-bottom: 4px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 10px 14px;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+    .lock-error { min-height: 22px; font-size: 0.92rem; font-weight: 700; color: #dc2626; margin-bottom: 10px; }
+
+    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 12px; }
+    .key-btn {
+      border: none;
+      border-radius: 15px;
+      padding: 12px;
+      font-family: inherit;
+      font-size: 1.3rem;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: #1e293b;
+      border-bottom: 5px solid #cbd5e1;
+      cursor: pointer;
+    }
+    .key-btn:active { transform: translateY(3px); border-bottom-width: 2px; }
+    .key-btn.clear { background: #fee2e2; border-bottom-color: #fca5a5; color: #b91c1c; }
+    .key-btn.enter { background: var(--green); border-bottom-color: var(--green-dark); color: white; font-size: 1.05rem; }
+    .lock-hint { font-size: 0.85rem; color: #475569; background: #fef9c3; padding: 8px 12px; border-radius: 12px; }
+
+    /* Layout Utama */
+    .container { max-width: 1040px; margin: 0 auto; padding: 14px; }
+
+    header {
+      background: var(--surface);
+      border-radius: 26px;
+      padding: 14px 20px;
+      box-shadow: 0 8px 0 rgba(0,0,0,0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon { font-size: 2.3rem; }
+    .brand h1 { font-size: 1.5rem; color: var(--primary); line-height: 1.1; }
+    .brand-sub { font-size: 0.88rem; color: var(--muted-text); font-weight: 600; }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .badge-pill {
+      background: #fef3c7;
+      border: 3px solid var(--yellow);
+      color: #1e293b;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .timer-pill {
+      background: #e0f2fe;
+      border: 3px solid #7dd3fc;
+      color: #0369a1;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: none;
+    }
+
+    .btn-pill {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 13px;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: white;
+      cursor: pointer;
+      background: var(--blue);
+      border-bottom: 4px solid var(--blue-dark);
+    }
+    .btn-pill:active { transform: translateY(2px); border-bottom-width: 2px; }
+    .btn-pill.muted { background: #94a3b8; border-bottom-color: #64748b; }
+    .btn-pill.theme { background: var(--purple); border-bottom-color: var(--purple-dark); }
+    .btn-pill.lock { background: var(--primary); border-bottom-color: var(--primary-dark); }
+
+    /* Bar Kelas */
+    .grade-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .grade-btn {
+      border: 3px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 18px;
+      padding: 10px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      border-bottom: 5px solid rgba(0,0,0,0.12);
+    }
+    .grade-btn.active { background: var(--yellow); color: #1e293b; border-color: #f59e0b; border-bottom-color: #d97706; transform: scale(1.02); }
+
+    /* Menu Mata Pelajaran */
+    nav { display: grid; grid-template-columns: repeat(6, 1fr); gap: 9px; margin-bottom: 18px; }
+    .nav-btn {
+      border: none;
+      border-radius: 20px;
+      padding: 11px 5px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: white;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.15s;
+    }
+    .nav-btn .icon { font-size: 1.6rem; }
+    .nav-btn:hover { transform: translateY(-2px); }
+    .nav-btn[data-tab="mtk"]    { background: var(--blue); border-bottom: 5px solid var(--blue-dark); }
+    .nav-btn[data-tab="bindo"]  { background: var(--primary); border-bottom: 5px solid var(--primary-dark); }
+    .nav-btn[data-tab="ipas"]   { background: var(--green); border-bottom: 5px solid var(--green-dark); }
+    .nav-btn[data-tab="eng"]    { background: var(--purple); border-bottom: 5px solid var(--purple-dark); }
+    .nav-btn[data-tab="ujian"]  { background: var(--teal); border-bottom: 5px solid var(--teal-dark); }
+    .nav-btn[data-tab="rapor"]  { background: var(--orange); border-bottom: 5px solid var(--orange-dark); }
+    .nav-btn.active { outline: 4px solid white; box-shadow: 0 8px 18px rgba(0,0,0,0.18); transform: scale(1.04); }
+
+    /* Stage */
+    .stage { background: var(--surface); border-radius: 28px; padding: 24px; box-shadow: 0 10px 0 rgba(0,0,0,0.08); min-height: 460px; }
+    .stage-title { text-align: center; font-size: 1.5rem; margin-bottom: 14px; }
+
+    .sub-tabs { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+    .sub-tab { background: var(--card); color: var(--text); border: 3px solid var(--border); border-radius: 999px; padding: 8px 16px; font-family: inherit; font-size: 0.94rem; font-weight: 700; cursor: pointer; }
+    .sub-tab.active { background: var(--blue); color: white; border-color: var(--blue-dark); }
+
+    /* Soal & Kuis */
+    .quiz-wrap { max-width: 660px; margin: 0 auto; text-align: center; }
+    .question-box { background: var(--card); border: 4px solid var(--border); border-radius: 24px; padding: 22px 18px; margin-bottom: 18px; font-size: 1.3rem; font-weight: 600; line-height: 1.5; }
+    .story-passage { text-align: left; background: #fffbeb; color: #1e293b; border: 3px solid #fde68a; border-radius: 18px; padding: 14px 16px; margin-bottom: 14px; font-size: 1.05rem; line-height: 1.6; }
+    .options-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 14px; }
+    .opt-btn { background: var(--card); color: var(--text); border: 3px solid var(--border); border-bottom: 6px solid rgba(0,0,0,0.14); border-radius: 20px; padding: 15px 12px; font-family: inherit; font-size: 1.12rem; font-weight: 700; cursor: pointer; }
+    .opt-btn:hover { transform: translateY(-2px); border-color: var(--blue); }
+    .opt-btn.correct { background: #dcfce7; color: #166534; border-color: #22c55e; animation: bounce 0.45s; }
+    .opt-btn.wrong { background: #fee2e2; color: #991b1b; border-color: #ef4444; animation: shake 0.38s; }
+    .feedback { min-height: 30px; font-size: 1.16rem; font-weight: 700; margin-top: 8px; }
+
+    .action-btn { background: var(--yellow); color: #1e293b; border: none; border-bottom: 4px solid var(--yellow-dark); padding: 9px 18px; border-radius: 999px; font-family: inherit; font-size: 0.96rem; font-weight: 700; cursor: pointer; }
+    .action-btn:active { transform: translateY(2px); }
+
+    /* Kartu & Perkalian */
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 12px; }
+    .info-card { background: var(--card); border: 3px solid var(--border); border-bottom: 6px solid rgba(0,0,0,0.12); border-radius: 20px; padding: 14px 12px; text-align: center; cursor: pointer; color: var(--text); }
+    .info-card:hover { transform: translateY(-3px); border-color: var(--yellow); }
+    .info-card .big { font-size: 2.2rem; display: block; margin-bottom: 6px; }
+    .info-card .title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; color: var(--blue); }
+    .info-card .desc { font-size: 0.92rem; color: var(--muted-text); line-height: 1.4; }
+
+    .mult-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; max-width: 760px; margin: 16px auto 0; }
+    .mult-item { background: var(--card); color: var(--text); border: 3px solid var(--border); border-radius: 16px; padding: 12px; font-size: 1.2rem; font-weight: 700; text-align: center; cursor: pointer; }
+    .mult-item:hover { border-color: var(--green); }
+
+    /* Lab Jam & Pecahan */
+    .lab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+    .lab-card { background: var(--card); border: 4px solid var(--border); border-radius: 24px; padding: 18px; text-align: center; }
+    .lab-controls { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+    /* Susun Suku Kata */
+    .slot-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
+    .slot-box { min-width: 48px; height: 52px; padding: 0 12px; border: 3px dashed #94a3b8; border-radius: 14px; background: var(--card); color: var(--text); font-family: inherit; font-size: 1.3rem; font-weight: 700; cursor: pointer; }
+    .slot-box.filled { border-style: solid; border-color: var(--blue); background: #e0f2fe; color: #0369a1; }
+    .tile-btn { padding: 10px 16px; border: none; border-radius: 14px; background: var(--yellow); border-bottom: 5px solid var(--yellow-dark); color: #1e293b; font-family: inherit; font-size: 1.25rem; font-weight: 700; cursor: pointer; }
+    .tile-btn:disabled { opacity: 0.25; cursor: default; }
+
+    /* Ujian & Piagam */
+    .progress-bar { width: 100%; height: 14px; background: var(--border); border-radius: 999px; overflow: hidden; margin-bottom: 16px; }
+    .progress-fill { height: 100%; background: var(--teal); transition: width 0.3s ease; }
+    .certificate {
+      max-width: 600px;
+      margin: 0 auto;
+      background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+      color: #1e293b;
+      border: 6px double #f59e0b;
+      border-radius: 26px;
+      padding: 26px 20px;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+    .cert-score { font-size: 3.2rem; font-weight: 700; color: var(--teal-dark); margin: 8px 0; }
+
+    /* Rapor & Pengaturan */
+    .rapor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .rapor-item { background: var(--card); border: 3px solid var(--border); border-radius: 20px; padding: 14px; text-align: center; }
+    .rapor-score { font-size: 1.75rem; font-weight: 700; color: var(--green); }
+    .box-panel { background: #fefce8; color: #1e293b; border: 3px solid #fde047; border-radius: 24px; padding: 18px; margin-bottom: 18px; text-align: center; }
+    .box-panel.security { background: #f3e8ff; border-color: #d8b4fe; }
+    .box-panel.timer { background: #e0f2fe; border-color: #7dd3fc; }
+    .text-inp { font-family: inherit; font-size: 1rem; font-weight: 700; padding: 9px 14px; border-radius: 14px; border: 3px solid #cbd5e1; text-align: center; margin: 4px; width: 200px; max-width: 100%; }
+    .avatar-btn { font-size: 1.8rem; padding: 6px 10px; border-radius: 14px; border: 3px solid #e2e8f0; background: white; cursor: pointer; margin: 3px; }
+    .avatar-btn.selected { border-color: var(--purple); background: #f3e8ff; transform: scale(1.1); }
+
+    .confetti { position: fixed; top: -20px; font-size: 1.8rem; pointer-events: none; z-index: 999; animation: fall 1.8s ease-out forwards; }
+    @keyframes fall { to { transform: translateY(105vh) rotate(360deg); opacity: 0; } }
+    @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+
+    @media (max-width: 720px) {
+      nav { grid-template-columns: repeat(3, 1fr); }
+      .options-grid { grid-template-columns: 1fr; }
+      .stage { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LAYAR KUNCI PASSWORD -->
+  <div id="lockOverlay" class="lock-overlay">
+    <div id="lockBox" class="lock-box">
+      <span class="lock-icon">🔐</span>
+      <h2 class="lock-title">Buka Aplikasi Pintar SD</h2>
+      <p id="lockSubText" class="lock-sub">Masukkan password untuk masuk ke ruang belajar</p>
+
+      <div class="pin-wrap">
+        <input id="lockPinInput" class="pin-input" type="password" placeholder="••••" autocomplete="off" />
+        <button id="togglePinEye" class="eye-btn" type="button" title="Lihat/Sembunyikan">👁️</button>
+      </div>
+      <div id="lockError" class="lock-error"></div>
+
+      <div class="keypad" id="lockKeypad">
+        <button class="key-btn" type="button" data-k="1">1</button>
+        <button class="key-btn" type="button" data-k="2">2</button>
+        <button class="key-btn" type="button" data-k="3">3</button>
+        <button class="key-btn" type="button" data-k="4">4</button>
+        <button class="key-btn" type="button" data-k="5">5</button>
+        <button class="key-btn" type="button" data-k="6">6</button>
+        <button class="key-btn" type="button" data-k="7">7</button>
+        <button class="key-btn" type="button" data-k="8">8</button>
+        <button class="key-btn" type="button" data-k="9">9</button>
+        <button class="key-btn clear" type="button" id="pinBackBtn">⌫</button>
+        <button class="key-btn" type="button" data-k="0">0</button>
+        <button class="key-btn enter" type="button" id="pinSubmitBtn">🔓 Buka</button>
+      </div>
+
+      <div id="defaultPassHint" class="lock-hint">Password bawaan: <strong>1234</strong> (dapat diubah di menu 🏆 Rapor &amp; Kunci)</div>
+    </div>
+  </div>
+
+  <div class="container">
+    <header>
+      <div class="brand">
+        <span class="brand-icon">🎒</span>
+        <div>
+          <h1>Pintar SD</h1>
+          <div class="brand-sub" id="brandSub">Belajar Seru Kelas 1 - 3</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="badge-pill"><span id="headerAvatar">🦁</span><span id="headerName">Siswa Hebat</span></div>
+        <div class="badge-pill">⭐ <span id="starCount">0</span></div>
+        <div id="timerPill" class="timer-pill">⏱️ 00:00</div>
+        <button id="themeToggle" class="btn-pill theme" type="button">🌙 Malam</button>
+        <button id="soundToggle" class="btn-pill" type="button">🔊 Hidup</button>
+        <button id="lockNowBtn" class="btn-pill lock" type="button">🔒 Kunci</button>
+        <button id="installBtn" class="btn-pill" type="button" style="display:none; background:#38b000; border-bottom-color:#267a00;">📲 Install</button>
+      </div>
+    </header>
+
+    <!-- PEMILIH JENJANG KELAS -->
+    <div class="grade-bar" role="group" aria-label="Pilih Kelas">
+      <button class="grade-btn active" data-grade="1" type="button">1️⃣ Kelas 1 SD</button>
+      <button class="grade-btn" data-grade="2" type="button">2️⃣ Kelas 2 SD</button>
+      <button class="grade-btn" data-grade="3" type="button">3️⃣ Kelas 3 SD</button>
+    </div>
+
+    <!-- MENU MATA PELAJARAN -->
+    <nav aria-label="Menu Belajar">
+      <button class="nav-btn active" data-tab="mtk" type="button"><span class="icon">📐</span><span>Matematika</span></button>
+      <button class="nav-btn" data-tab="bindo" type="button"><span class="icon">📚</span><span>B. Indonesia</span></button>
+      <button class="nav-btn" data-tab="ipas" type="button"><span class="icon">🌿</span><span>IPAS &amp; PPKn</span></button>
+      <button class="nav-btn" data-tab="eng" type="button"><span class="icon">🇬🇧</span><span>B. Inggris</span></button>
+      <button class="nav-btn" data-tab="ujian" type="button"><span class="icon">📝</span><span>Ujian</span></button>
+      <button class="nav-btn" data-tab="rapor" type="button"><span class="icon">🏆</span><span>Rapor &amp; Kunci</span></button>
+    </nav>
+
+    <main class="stage" id="stage"></main>
+  </div>
+
+  <script>
+    // ==============================
+    // 1. KEAMANAN PASSWORD & TIMER
+    // ==============================
+    function hashPass(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return (h >>> 0).toString(16);
+    }
+
+    const DEFAULT_PASS_HASH = hashPass('1234');
+    let savedPassHash = localStorage.getItem('pintarSdPassHash') || DEFAULT_PASS_HASH;
+    let lockEnabled = localStorage.getItem('pintarSdLockEnabled') !== 'false';
+    let timeLimitMins = Number(localStorage.getItem('pintarSdTimeLimit') || 0); // 0 = tanpa batas
+    let remainingSecs = timeLimitMins * 60;
+    let timerInterval = null;
+
+    const lockOverlay = document.getElementById('lockOverlay');
+    const lockBox = document.getElementById('lockBox');
+    const lockPinInput = document.getElementById('lockPinInput');
+    const lockError = document.getElementById('lockError');
+    const lockSubText = document.getElementById('lockSubText');
+    const defaultPassHint = document.getElementById('defaultPassHint');
+    const timerPill = document.getElementById('timerPill');
+
+    function updateTimerUI() {
+      if (timeLimitMins <= 0) {
+        timerPill.style.display = 'none';
+        return;
+      }
+      timerPill.style.display = 'inline-block';
+      const m = String(Math.floor(remainingSecs / 60)).padStart(2, '0');
+      const s = String(remainingSecs % 60).padStart(2, '0');
+      timerPill.textContent = `⏱️ ${m}:${s}`;
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      updateTimerUI();
+      if (timeLimitMins <= 0) return;
+      timerInterval = setInterval(() => {
+        if (!lockOverlay.classList.contains('hidden')) return;
+        remainingSecs--;
+        updateTimerUI();
+        if (remainingSecs <= 0) {
+          clearInterval(timerInterval);
+          showLockScreen('⏰ Waktu belajar habis! Istirahat dulu ya, atau minta orang tua membuka kunci.');
+        }
+      }, 1000);
+    }
+
+    function showLockScreen(customMsg = 'Masukkan password untuk masuk ke ruang belajar') {
+      lockSubText.textContent = customMsg;
+      lockPinInput.value = '';
+      lockError.textContent = '';
+      defaultPassHint.style.display = (savedPassHash === DEFAULT_PASS_HASH) ? 'block' : 'none';
+      lockOverlay.classList.remove('hidden');
+      setTimeout(() => lockPinInput.focus(), 100);
+    }
+
+    function attemptUnlock() {
+      const val = lockPinInput.value.trim();
+      if (!val) { lockError.textContent = 'Silakan masukkan password!'; return; }
+      if (hashPass(val) === savedPassHash) {
+        lockOverlay.classList.add('hidden');
+        lockPinInput.value = '';
+        lockError.textContent = '';
+        if (timeLimitMins > 0 && remainingSecs <= 0) remainingSecs = timeLimitMins * 60;
+        startTimer();
+        playSuccess();
+        speak(`Selamat datang, ${studentName}!`, 'id-ID');
+      } else {
+        lockBox.classList.remove('shake');
+        void lockBox.offsetWidth;
+        lockBox.classList.add('shake');
+        lockError.textContent = 'Password salah, coba lagi ya!';
+        playError();
+        lockPinInput.value = '';
+      }
+    }
+
+    document.querySelectorAll('#lockKeypad .key-btn[data-k]').forEach(btn => {
+      btn.addEventListener('click', () => { playTone(600, 0.05); lockPinInput.value += btn.dataset.k; lockError.textContent = ''; });
+    });
+    document.getElementById('pinBackBtn').addEventListener('click', () => { playTone(400, 0.05); lockPinInput.value = lockPinInput.value.slice(0, -1); });
+    document.getElementById('pinSubmitBtn').addEventListener('click', attemptUnlock);
+    lockPinInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') attemptUnlock(); });
+    document.getElementById('togglePinEye').addEventListener('click', () => { lockPinInput.type = (lockPinInput.type === 'password') ? 'text' : 'password'; });
+    document.getElementById('lockNowBtn').addEventListener('click', () => {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      playTone(450, 0.1);
+      showLockScreen();
+    });
+
+    // ==============================
+    // 2. DATA KURIKULUM SD KELAS 1 - 3
+    // ==============================
+    const DATA_BINDO = {
+      1: {
+        sukuKata: [
+          { word: 'BUKU', parts: ['BU', 'KU'], emoji: '📖' }, { word: 'BOLA', parts: ['BO', 'LA'], emoji: '⚽' },
+          { word: 'MEJA', parts: ['ME', 'JA'], emoji: '🪑' }, { word: 'RODA', parts: ['RO', 'DA'], emoji: '🛞' },
+          { word: 'BAJU', parts: ['BA', 'JU'], emoji: '👕' }, { word: 'TOPI', parts: ['TO', 'PI'], emoji: '👒' },
+          { word: 'SAPI', parts: ['SA', 'PI'], emoji: '🐮' }, { word: 'MATA', parts: ['MA', 'TA'], emoji: '👀' }
+        ],
+        kuis: [
+          { q: 'Huruf vokal pada kata "APEL" adalah ...', opts: ['A dan E', 'P dan L', 'A dan P', 'E dan L'], ans: 'A dan E' },
+          { q: 'Kata "SE-KO-LAH" terdiri dari berapa suku kata?', opts: ['3 suku kata', '2 suku kata', '4 suku kata', '1 suku kata'], ans: '3 suku kata' },
+          { q: 'Jika bertemu ibu guru di pagi hari, kita mengucapkan ...', opts: ['Selamat pagi, Bu', 'Selamat tidur, Bu', 'Sampai lupa, Bu', 'Diam saja'], ans: 'Selamat pagi, Bu' },
+          { q: 'Kalimat yang benar susunannya adalah ...', opts: ['Ibu membeli sayur', 'Sayur ibu membeli', 'Membeli sayur ibu', 'Ibu sayur membeli'], ans: 'Ibu membeli sayur' },
+          { q: 'Benda yang dipakai untuk menulis di buku adalah ...', opts: ['Pensil', 'Sepatu', 'Sendok', 'Bantal'], ans: 'Pensil' }
+        ]
+      },
+      2: {
+        kartu: [
+          { icon: '🌞 ↔️ 🌙', title: 'Lawan Kata (Antonim)', desc: 'Panas × Dingin • Besar × Kecil • Rajin × Malas' },
+          { icon: '❓ ❗ .', title: 'Tanda Baca Dasar', desc: 'Titik (.) untuk berita • Tanya (?) untuk bertanya • Seru (!) untuk perintah' },
+          { icon: '🙏💬', title: 'Kata Tolong & Maaf', desc: '"Tolong ambilkan buku" • "Maaf saya tidak sengaja"' },
+          { icon: '🔡➡️🔠', title: 'Huruf Kapital', desc: 'Dipakai di awal kalimat dan huruf awal nama orang / hari' }
+        ],
+        kuis: [
+          { q: 'Lawan kata (antonim) dari kata "PANJANG" adalah ...', opts: ['Pendek', 'Tinggi', 'Besar', 'Luas'], ans: 'Pendek' },
+          { q: '"Di mana rumahmu..." Tanda baca yang tepat untuk akhir kalimat tersebut adalah ...', opts: ['Tanda tanya (?)', 'Tanda titik (.)', 'Tanda seru (!)', 'Tanda koma (,)'], ans: 'Tanda tanya (?)' },
+          { q: 'Penulisan huruf kapital yang benar adalah ...', opts: ['Rani bermain di taman.', 'rani bermain di Taman.', 'Rani Bermain Di taman.', 'rani bermain di taman.'], ans: 'Rani bermain di taman.' },
+          { q: 'Persamaan kata (sinonim) dari "SENANG" adalah ...', opts: ['Gembira', 'Sedih', 'Marah', 'Takut'], ans: 'Gembira' },
+          { q: 'Ketika meminta bantuan teman, sebaiknya kita mengucapkan kata ...', opts: ['Tolong', 'Awas', 'Cepat', 'Jangan'], ans: 'Tolong' }
+        ]
+      },
+      3: {
+        bacaan: [
+          {
+            judul: 'Kerja Bakti di Sekolah',
+            teks: 'Setiap hari Jumat pagi, siswa kelas tiga melakukan kerja bakti membersihkan halaman sekolah. Andi menyapu daun kering, sedangkan Siti menyiram bunga di taman. Sekolah pun menjadi bersih, asri, dan nyaman untuk belajar.',
+            tanya: 'Apa yang dilakukan Siti saat kerja bakti?',
+            opts: ['Menyiram bunga di taman', 'Menyapu daun kering', 'Mengepel kelas', 'Menulis di papan'],
+            ans: 'Menyiram bunga di taman'
+          },
+          {
+            judul: 'Manfaat Membaca Buku',
+            teks: 'Membaca buku adalah jendela dunia. Dengan rajin membaca di perpustakaan, pengetahuan kita menjadi bertambah luas dan kosakata kita semakin kaya.',
+            tanya: 'Apa ide pokok dari bacaan di atas?',
+            opts: ['Manfaat rajin membaca buku', 'Cara merapikan perpustakaan', 'Harga buku di toko', 'Bermain bersama teman'],
+            ans: 'Manfaat rajin membaca buku'
+          }
+        ],
+        kuis: [
+          { q: 'Manakah yang merupakan kata baku yang tepat?', opts: ['Apotek', 'Apotik', 'Nafas', 'Ijin'], ans: 'Apotek' },
+          { q: 'Kalimat perintah yang sopan adalah ...', opts: ['Tolong rapikan bukumu kembali ya!', 'Cepat buang itu sekarang!', 'Hei, minggir dari sini!', 'Ambilkan itu cepat!'], ans: 'Tolong rapikan bukumu kembali ya!' },
+          { q: 'Imbuhan "me-" pada kata dasar "sapu" berubah menjadi ...', opts: ['Menyapu', 'Mensapu', 'Mesapu', 'Mengsapu'], ans: 'Menyapu' },
+          { q: 'Lawan kata dari "HEMAT" adalah ...', opts: ['Boros', 'Rajin', 'Cermat', 'Murah'], ans: 'Boros' }
+        ]
+      }
+    };
+
+    const DATA_IPAS = {
+      1: {
+        materi: [
+          { icon: '👀👃👂👅✋', title: 'Panca Indra', desc: 'Mata melihat, Hidung mencium, Telinga mendengar, Lidah mengecap, Kulit meraba.' },
+          { icon: '⭐', title: 'Sila 1 Pancasila', desc: 'Ketuhanan Yang Maha Esa — Lambangnya Bintang.' },
+          { icon: '⛓️', title: 'Sila 2 Pancasila', desc: 'Kemanusiaan yang Adil dan Beradab — Lambangnya Rantai.' },
+          { icon: '🌳', title: 'Sila 3 Pancasila', desc: 'Persatuan Indonesia — Lambangnya Pohon Beringin.' },
+          { icon: '🐃', title: 'Sila 4 Pancasila', desc: 'Kerakyatan yang Dipimpin oleh Hikmat Kebijaksanaan — Lambangnya Kepala Banteng.' },
+          { icon: '🌾', title: 'Sila 5 Pancasila', desc: 'Keadilan Sosial bagi Seluruh Rakyat Indonesia — Lambangnya Padi dan Kapas.' }
+        ],
+        kuis: [
+          { q: 'Bagian tubuh yang digunakan untuk mendengar suara musik adalah ...', opts: ['Telinga', 'Hidung', 'Mata', 'Lidah'], ans: 'Telinga' },
+          { q: 'Lambang sila pertama Pancasila adalah ...', opts: ['Bintang', 'Rantai', 'Pohon Beringin', 'Kepala Banteng'], ans: 'Bintang' },
+          { q: 'Warna bendera negara Indonesia adalah ...', opts: ['Merah Putih', 'Merah Biru', 'Putih Hijau', 'Kuning Merah'], ans: 'Merah Putih' },
+          { q: 'Sebelum makan, sebaiknya kita mencuci ...', opts: ['Tangan', 'Sepatu', 'Topi', 'Tas'], ans: 'Tangan' },
+          { q: 'Pohon Beringin adalah lambang Pancasila sila ke-...', opts: ['3', '1', '2', '5'], ans: '3' }
+        ]
+      },
+      2: {
+        materi: [
+          { icon: '🌱', title: 'Bagian Tumbuhan', desc: 'Akar menyerap air, Batang menopang, Daun memasak makanan, Bunga menghasilkan biji.' },
+          { icon: '🧊💧💨', title: '3 Wujud Benda', desc: 'Padat (meja, batu), Cair (air, susu), Gas (udara dalam balon).' },
+          { icon: '☀️🌙', title: 'Siang & Malam', desc: 'Matahari terbit di timur dan terbenam di barat. Malam hari ada bulan dan bintang.' },
+          { icon: '🤝', title: 'Hidup Rukun', desc: 'Saling menghargai, berbagi dengan adik/teman, dan menaati tata tertib sekolah.' }
+        ],
+        kuis: [
+          { q: 'Bagian tumbuhan yang berada di dalam tanah untuk menyerap air adalah ...', opts: ['Akar', 'Daun', 'Bunga', 'Buah'], ans: 'Akar' },
+          { q: 'Air minum dan minyak goreng termasuk benda berwujud ...', opts: ['Cair', 'Padat', 'Gas', 'Beku'], ans: 'Cair' },
+          { q: 'Matahari terbit di sebelah ...', opts: ['Timur', 'Barat', 'Utara', 'Selatan'], ans: 'Timur' },
+          { q: 'Contoh perbuatan yang menaati aturan di sekolah adalah ...', opts: ['Datang tepat waktu', 'Membuang sampah di laci', 'Berlari saat upacara', 'Mencoret dinding'], ans: 'Datang tepat waktu' },
+          { q: 'Udara di dalam ban sepeda dan balon berwujud ...', opts: ['Gas', 'Padat', 'Cair', 'Keras'], ans: 'Gas' }
+        ]
+      },
+      3: {
+        materi: [
+          { icon: '🐛➡️🦋', title: 'Metamorfosis Kupu-Kupu', desc: 'Telur → Ulat (Larva) → Kepompong (Pupa) → Kupu-kupu dewasa.' },
+          { icon: '🥚➡️🐸', title: 'Daur Hidup Katak', desc: 'Telur → Berudu (Kecebong) → Katak berekor → Katak dewasa.' },
+          { icon: '🌦️☀️⛈️', title: 'Cuaca & Musim', desc: 'Di Indonesia ada 2 musim utama: Musim Kemarau dan Musim Penghujan.' },
+          { icon: '🇮🇩', title: 'Bhinneka Tunggal Ika', desc: 'Berbeda-beda suku, bahasa, dan budaya tetapi tetap satu jua.' }
+        ],
+        kuis: [
+          { q: 'Urutan metamorfosis kupu-kupu yang benar adalah ...', opts: ['Telur - Ulat - Kepompong - Kupu-kupu', 'Telur - Kepompong - Ulat - Kupu-kupu', 'Ulat - Telur - Kepompong - Kupu-kupu', 'Kepompong - Telur - Ulat - Kupu-kupu'], ans: 'Telur - Ulat - Kepompong - Kupu-kupu' },
+          { q: 'Semboyan negara Indonesia "Bhinneka Tunggal Ika" artinya ...', opts: ['Berbeda-beda tetapi tetap satu', 'Bersatu kita menang sendiri', 'Sama semua tanpa perbedaan', 'Maju terus pantang mundur'], ans: 'Berbeda-beda tetapi tetap satu' },
+          { q: 'Saat langit gelap, awan tebal, dan turun titik-titik air disebut cuaca ...', opts: ['Hujan', 'Cerah', 'Panas', 'Berangin'], ans: 'Hujan' },
+          { q: 'Anak katak yang baru menetas dan hidup di air disebut ...', opts: ['Berudu / Kecebong', 'Ulat', 'Belalang', 'Kepompong'], ans: 'Berudu / Kecebong' },
+          { q: 'Pekerjaan berat akan terasa lebih ringan jika dikerjakan dengan ...', opts: ['Gotong royong', 'Sendirian saja', 'Bertengkar', 'Menunda-nunda'], ans: 'Gotong royong' }
+        ]
+      }
+    };
+
+    const DATA_ENG = {
+      1: [
+        { en: 'Red', id: 'Merah', emoji: '🔴' }, { en: 'Blue', id: 'Biru', emoji: '🔵' },
+        { en: 'Yellow', id: 'Kuning', emoji: '🟡' }, { en: 'Green', id: 'Hijau', emoji: '🟢' },
+        { en: 'Mother', id: 'Ibu', emoji: '👩' }, { en: 'Father', id: 'Ayah', emoji: '👨' },
+        { en: 'One', id: 'Satu', emoji: '1️⃣' }, { en: 'Five', id: 'Lima', emoji: '5️⃣' }
+      ],
+      2: [
+        { en: 'Book', id: 'Buku', emoji: '📖' }, { en: 'Pencil', id: 'Pensil', emoji: '✏️' },
+        { en: 'Bag', id: 'Tas', emoji: '🎒' }, { en: 'Cat', id: 'Kucing', emoji: '🐱' },
+        { en: 'Bird', id: 'Burung', emoji: '🐦' }, { en: 'Apple', id: 'Apel', emoji: '🍎' },
+        { en: 'Banana', id: 'Pisang', emoji: '🍌' }, { en: 'Water', id: 'Air', emoji: '💧' }
+      ],
+      3: [
+        { en: 'Monday', id: 'Senin', emoji: '📅' }, { en: 'Sunday', id: 'Minggu', emoji: '☀️' },
+        { en: 'Read', id: 'Membaca', emoji: '📚' }, { en: 'Write', id: 'Menulis', emoji: '📝' },
+        { en: 'Sleep', id: 'Tidur', emoji: '😴' }, { en: 'Teacher', id: 'Guru', emoji: '👩‍🏫' },
+        { en: 'Doctor', id: 'Dokter', emoji: '🩺' }, { en: 'School', id: 'Sekolah', emoji: '🏫' }
+      ]
+    };
+
+    const AVATARS = ['🦁', '🐼', '🐰', '🦊', '🦄', '🦉'];
+
+    // ==============================
+    // 3. STATE & UTILITAS
+    // ==============================
+    let currentGrade = Number(localStorage.getItem('pintarSdGrade') || 1);
+    let currentTab = 'mtk';
+    let subMode = 'latihan';
+    let isMuted = false;
+    let isNight = localStorage.getItem('pintarSdNight') === 'true';
+    let studentName = localStorage.getItem('pintarSdName') || 'Siswa Hebat';
+    let studentAvatar = localStorage.getItem('pintarSdAvatar') || '🦁';
+    let stars = Number(localStorage.getItem('pintarSdStars') || 0);
+    let scores = JSON.parse(localStorage.getItem('pintarSdScores') || '{"mtk":0,"bindo":0,"ipas":0,"eng":0}');
+    let bestExam = JSON.parse(localStorage.getItem('pintarSdBestExam') || '{"1":0,"2":0,"3":0}');
+    let audioCtx = null;
+    let lockQuiz = false;
+
+    const stage = document.getElementById('stage');
+    const starCountEl = document.getElementById('starCount');
+
+    function saveStats() {
+      localStorage.setItem('pintarSdStars', stars);
+      localStorage.setItem('pintarSdScores', JSON.stringify(scores));
+      localStorage.setItem('pintarSdBestExam', JSON.stringify(bestExam));
+    }
+
+    function syncHeader() {
+      starCountEl.textContent = stars;
+      document.getElementById('headerAvatar').textContent = studentAvatar;
+      document.getElementById('headerName').textContent = studentName;
+      document.getElementById('brandSub').textContent = `Kelas ${currentGrade} SD • Semangat Belajar!`;
+      document.querySelectorAll('.grade-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.grade) === currentGrade));
+    }
+
+    function applyTheme() {
+      document.body.classList.toggle('night-mode', isNight);
+      document.getElementById('themeToggle').textContent = isNight ? '☀️ Siang' : '🌙 Malam';
+    }
+    applyTheme();
+    syncHeader();
+
+    function playTone(freq = 520, dur = 0.12, type = 'sine') {
+      if (isMuted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.16, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+    function playSuccess() { playTone(523, 0.1, 'triangle'); setTimeout(() => playTone(659, 0.1, 'triangle'), 100); setTimeout(() => playTone(784, 0.22, 'triangle'), 200); }
+    function playError() { playTone(210, 0.2, 'sawtooth'); }
+
+    function speak(text, lang = 'id-ID') {
+      if (isMuted || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang; u.rate = 0.92; u.pitch = 1.1;
+      window.speechSynthesis.speak(u);
+    }
+
+    function reward(subjectKey, amt = 1) {
+      stars += amt;
+      if (subjectKey && scores[subjectKey] !== undefined) scores[subjectKey] += 1;
+      saveStats();
+      syncHeader();
+      confetti();
+    }
+
+    function confetti() {
+      const icons = ['⭐', '🎉', '✨', '🎈', '🏆'];
+      for (let i = 0; i < 14; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti';
+        el.textContent = icons[Math.floor(Math.random() * icons.length)];
+        el.style.left = Math.random() * 94 + 'vw';
+        el.style.animationDelay = (Math.random() * 0.35) + 's';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 2100);
+      }
+    }
+
+    // ==============================
+    // 4. MATEMATIKA
+    // ==============================
+    function numOpts(ans, min, max) {
+      const s = new Set([ans]);
+      while (s.size < 4) s.add(Math.min(max, Math.max(min, ans + Math.floor(Math.random() * 9) - 4)));
+      return Array.from(s).sort(() => 0.5 - Math.random()).map(String);
+    }
+
+    function makeMathProblem() {
+      if (currentGrade === 1) {
+        const r = Math.random();
+        if (r < 0.4) {
+          const a = Math.floor(Math.random() * 10) + 1, b = Math.floor(Math.random() * 10) + 1;
+          return { q: `${a} + ${b} = ...`, ans: String(a + b), opts: numOpts(a + b, 0, 20) };
+        } else if (r < 0.75) {
+          const a = Math.floor(Math.random() * 11) + 9, b = Math.floor(Math.random() * 9) + 1;
+          return { q: `${a} − ${b} = ...`, ans: String(a - b), opts: numOpts(a - b, 0, 20) };
+        } else {
+          const a = Math.floor(Math.random() * 20) + 1, b = Math.floor(Math.random() * 20) + 1;
+          const sym = a > b ? '>' : (a < b ? '<' : '=');
+          return { q: `Bandingkan bilangan:  ${a}  [...]  ${b}`, ans: sym, opts: ['>', '<', '=', '≠'] };
+        }
+      } else if (currentGrade === 2) {
+        const r = Math.random();
+        if (r < 0.35) {
+          const a = Math.floor(Math.random() * 50) + 15, b = Math.floor(Math.random() * 40) + 10;
+          return { q: `${a} + ${b} = ...`, ans: String(a + b), opts: numOpts(a + b, 10, 100) };
+        } else if (r < 0.7) {
+          const a = Math.floor(Math.random() * 50) + 45, b = Math.floor(Math.random() * 35) + 10;
+          return { q: `${a} − ${b} = ...`, ans: String(a - b), opts: numOpts(a - b, 5, 90) };
+        } else {
+          const a = Math.floor(Math.random() * 4) + 2, b = Math.floor(Math.random() * 8) + 2;
+          return { q: `Perkalian dasar:  ${a} × ${b} = ...`, ans: String(a * b), opts: numOpts(a * b, 2, 50) };
+        }
+      } else {
+        const r = Math.random();
+        if (r < 0.35) {
+          const a = Math.floor(Math.random() * 7) + 3, b = Math.floor(Math.random() * 8) + 2;
+          return { q: `${a} × ${b} = ...`, ans: String(a * b), opts: numOpts(a * b, 6, 90) };
+        } else if (r < 0.7) {
+          const b = Math.floor(Math.random() * 8) + 2, ans = Math.floor(Math.random() * 8) + 2;
+          return { q: `${b * ans} ÷ ${b} = ...`, ans: String(ans), opts: numOpts(ans, 1, 12) };
+        } else {
+          const bank = [
+            { q: '1 meter = ... sentimeter (cm)', ans: '100 cm', opts: ['100 cm', '10 cm', '1.000 cm', '50 cm'] },
+            { q: '1 jam = ... menit', ans: '60 menit', opts: ['60 menit', '30 menit', '100 menit', '24 menit'] },
+            { q: '1 kilogram (kg) = ... gram', ans: '1.000 gram', opts: ['1.000 gram', '100 gram', '10 gram', '500 gram'] },
+            { q: 'Sebuah kue dipotong menjadi 4 bagian sama besar. Satu potongnya bernilai pecahan ...', ans: '1/4', opts: ['1/4', '1/2', '1/3', '4/1'] }
+          ];
+          return bank[Math.floor(Math.random() * bank.length)];
+        }
+      }
+    }
+
+    let multBase = 2, clockH = 3, clockM = 15, fracNum = 1, fracDen = 4;
+
+    function renderMath() {
+      const modes = [
+        { id: 'latihan', label: '🎯 Latihan Soal' },
+        { id: 'perkalian', label: '✖️ Tabel Perkalian' },
+        { id: 'lab', label: '⏰ Jam & Pecahan' }
+      ];
+      if (!modes.some(m => m.id === subMode)) subMode = 'latihan';
+
+      stage.innerHTML = `
+        <h2 class="stage-title">📐 Matematika Kelas ${currentGrade} SD</h2>
+        <div class="sub-tabs">${modes.map(m => `<button type="button" class="sub-tab ${subMode === m.id ? 'active' : ''}" data-sub="${m.id}">${m.label}</button>`).join('')}</div>
+        <div id="mathContent"></div>
+      `;
+      document.querySelectorAll('.sub-tab').forEach(b => b.addEventListener('click', () => { playTone(620, 0.07); subMode = b.dataset.sub; renderMath(); }));
+
+      const content = document.getElementById('mathContent');
+      if (subMode === 'latihan') {
+        lockQuiz = false;
+        const prob = makeMathProblem();
+        content.innerHTML = `
+          <div class="quiz-wrap">
+            <div class="question-box" style="font-size:1.7rem; color:var(--blue);">${prob.q}</div>
+            <div class="options-grid" id="mathOpts"></div>
+            <div class="feedback" id="mathFb"></div>
+          </div>
+        `;
+        const wrap = document.getElementById('mathOpts'), fb = document.getElementById('mathFb');
+        prob.opts.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.className = 'opt-btn'; btn.type = 'button'; btn.textContent = opt;
+          btn.addEventListener('click', () => {
+            if (lockQuiz) return;
+            if (opt === prob.ans) {
+              lockQuiz = true; btn.classList.add('correct'); fb.style.color = '#16a34a'; fb.textContent = `Benar sekali! Jawabannya ${prob.ans} ⭐`;
+              playSuccess(); reward('mtk', 1); setTimeout(renderMath, 1400);
+            } else {
+              btn.classList.add('wrong'); fb.style.color = '#dc2626'; fb.textContent = 'Belum tepat, hitung pelan-pelan lagi ya! 💪';
+              playError(); setTimeout(() => btn.classList.remove('wrong'), 450);
+            }
+          });
+          wrap.appendChild(btn);
+        });
+      } else if (subMode === 'perkalian') {
+        content.innerHTML = `
+          <div style="text-align:center;">
+            <p style="margin-bottom:10px; font-weight:600;">Pilih angka perkalian lalu ketuk kotak untuk mendengarkan:</p>
+            <div class="sub-tabs" id="multTabs">${[1,2,3,4,5,6,7,8,9,10].map(n => `<button type="button" class="sub-tab ${multBase === n ? 'active' : ''}" data-m="${n}">× ${n}</button>`).join('')}</div>
+            <div class="mult-list" id="multList"></div>
+          </div>
+        `;
+        document.querySelectorAll('#multTabs .sub-tab').forEach(b => b.addEventListener('click', () => { multBase = Number(b.dataset.m); playTone(560, 0.06); renderMath(); }));
+        const list = document.getElementById('multList');
+        for (let i = 1; i <= 10; i++) {
+          const el = document.createElement('button');
+          el.className = 'mult-item'; el.type = 'button'; el.textContent = `${multBase} × ${i} = ${multBase * i}`;
+          el.addEventListener('click', () => { playTone(460 + i * 25, 0.09); speak(`${multBase} dikali ${i} sama dengan ${multBase * i}`); });
+          list.appendChild(el);
+        }
+      } else {
+        const hDeg = (clockH % 12) * 30 + clockM * 0.5, mDeg = clockM * 6, pad = n => String(n).padStart(2, '0');
+        content.innerHTML = `
+          <div class="lab-grid">
+            <div class="lab-card">
+              <h3 style="margin-bottom:10px;">⏰ Belajar Membaca Jam</h3>
+              <svg width="170" height="170" viewBox="0 0 200 200">
+                <circle cx="100" cy="100" r="88" fill="#fff" stroke="#1982c4" stroke-width="8"/>
+                ${[12,1,2,3,4,5,6,7,8,9,10,11].map((num, idx) => {
+                  const ang = (idx * 30 - 90) * Math.PI / 180;
+                  return `<text x="${100 + Math.cos(ang) * 68}" y="${100 + Math.sin(ang) * 68 + 6}" text-anchor="middle" font-size="16" font-weight="700" fill="#1e293b">${num}</text>`;
+                }).join('')}
+                <line x1="100" y1="100" x2="100" y2="52" stroke="#1e293b" stroke-width="7" stroke-linecap="round" transform="rotate(${hDeg} 100 100)"/>
+                <line x1="100" y1="100" x2="100" y2="34" stroke="#ff595e" stroke-width="4" stroke-linecap="round" transform="rotate(${mDeg} 100 100)"/>
+                <circle cx="100" cy="100" r="6" fill="#1982c4"/>
+              </svg>
+              <div style="font-size:1.35rem; font-weight:700; color:var(--blue); margin-top:6px;">Pukul ${pad(clockH)}.${pad(clockM)}</div>
+              <div class="lab-controls">
+                <button type="button" class="action-btn" id="addHourBtn">+1 Jam</button>
+                <button type="button" class="action-btn" id="addMinBtn">+15 Menit</button>
+                <button type="button" class="action-btn" id="speakClockBtn">🔊 Sebutkan</button>
+              </div>
+            </div>
+
+            <div class="lab-card">
+              <h3 style="margin-bottom:10px;">🍕 Mengenal Pecahan</h3>
+              <svg width="170" height="170" viewBox="0 0 160 160" id="fracSvg"></svg>
+              <div style="font-size:1.45rem; font-weight:700; color:var(--primary); margin-top:6px;">${fracNum} / ${fracDen}</div>
+              <p style="font-size:0.9rem; color:var(--muted-text);">${fracNum} bagian dari total ${fracDen} potongan</p>
+              <div class="lab-controls">
+                <button type="button" class="action-btn" id="fracUpBtn">+ Potongan Merah</button>
+                <button type="button" class="action-btn" id="fracDenBtn">Ubah Total (${fracDen})</button>
+              </div>
+            </div>
+          </div>
+        `;
+        const fSvg = document.getElementById('fracSvg');
+        if (fracNum >= fracDen) {
+          fSvg.innerHTML = `<circle cx="80" cy="80" r="68" fill="#ff595e" stroke="#1e293b" stroke-width="3"/>`;
+        } else {
+          let paths = '';
+          for (let i = 0; i < fracDen; i++) {
+            const a1 = (i * 2 * Math.PI / fracDen) - Math.PI / 2, a2 = ((i + 1) * 2 * Math.PI / fracDen) - Math.PI / 2;
+            const x1 = 80 + 68 * Math.cos(a1), y1 = 80 + 68 * Math.sin(a1), x2 = 80 + 68 * Math.cos(a2), y2 = 80 + 68 * Math.sin(a2);
+            paths += `<path d="M80,80 L${x1},${y1} A68,68 0 ${(a2 - a1) > Math.PI ? 1 : 0},1 ${x2},${y2} Z" fill="${i < fracNum ? '#ff595e' : '#fef3c7'}" stroke="#1e293b" stroke-width="3"/>`;
+          }
+          fSvg.innerHTML = paths;
+        }
+        document.getElementById('addHourBtn').addEventListener('click', () => { clockH = (clockH % 12) + 1; playTone(580, 0.07); renderMath(); });
+        document.getElementById('addMinBtn').addEventListener('click', () => { clockM += 15; if (clockM >= 60) { clockM = 0; clockH = (clockH % 12) + 1; } playTone(640, 0.07); renderMath(); });
+        document.getElementById('speakClockBtn').addEventListener('click', () => speak(clockM === 0 ? `Pukul ${clockH} tepat` : `Pukul ${clockH} lebih ${clockM} menit`));
+        document.getElementById('fracUpBtn').addEventListener('click', () => { fracNum = (fracNum % fracDen) + 1; playTone(600, 0.07); renderMath(); });
+        document.getElementById('fracDenBtn').addEventListener('click', () => { const d = [2,3,4,6,8]; fracDen = d[(d.indexOf(fracDen) + 1) % d.length]; if (fracNum > fracDen) fracNum = 1; playTone(520, 0.07); renderMath(); });
+      }
+    }
+
+    // ==============================
+    // 5. BAHASA INDONESIA, IPAS, INGGRIS
+    // ==============================
+    function renderBindo() {
+      const modes = [
+        { id: 'materi', label: currentGrade === 1 ? '🧩 Susun Suku Kata' : (currentGrade === 2 ? '📖 Materi Bahasa' : '📚 Bacaan & Pemahaman') },
+        { id: 'kuis', label: '🎯 Kuis Bahasa' }
+      ];
+      if (!modes.some(m => m.id === subMode)) subMode = 'materi';
+      stage.innerHTML = `
+        <h2 class="stage-title">📚 Bahasa Indonesia Kelas ${currentGrade} SD</h2>
+        <div class="sub-tabs">${modes.map(m => `<button type="button" class="sub-tab ${subMode === m.id ? 'active' : ''}" data-sub="${m.id}">${m.label}</button>`).join('')}</div>
+        <div id="bindoContent"></div>
+      `;
+      document.querySelectorAll('.sub-tab').forEach(b => b.addEventListener('click', () => { playTone(620, 0.07); subMode = b.dataset.sub; renderBindo(); }));
+      const content = document.getElementById('bindoContent');
+
+      if (subMode === 'materi') {
+        if (currentGrade === 1) {
+          const item = DATA_BINDO[1].sukuKata[Math.floor(Math.random() * DATA_BINDO[1].sukuKata.length)];
+          const extra = ['KA', 'MI', 'SU', 'LA'].find(x => !item.parts.includes(x)) || 'PA';
+          const bank = [...item.parts, extra].map((t, i) => ({ t, id: i })).sort(() => 0.5 - Math.random());
+          const slots = [null, null]; let done = false;
+
+          content.innerHTML = `
+            <div class="quiz-wrap">
+              <div style="font-size:4.2rem; margin-bottom:8px;">${item.emoji}</div>
+              <p style="font-weight:700; margin-bottom:6px;">Susun suku kata menjadi kata benda di atas:</p>
+              <div class="slot-row" id="skSlots"></div><div class="slot-row" id="skBank"></div>
+              <button type="button" id="skSpeakBtn" class="action-btn">🔊 Dengar Kata</button>
+              <div class="feedback" id="skFb"></div>
+            </div>
+          `;
+          document.getElementById('skSpeakBtn').addEventListener('click', () => speak(item.word));
+          const slotsEl = document.getElementById('skSlots'), bankEl = document.getElementById('skBank'), fb = document.getElementById('skFb');
+          function drawSK() {
+            slotsEl.innerHTML = '';
+            slots.forEach((s, idx) => {
+              const b = document.createElement('button'); b.type = 'button'; b.className = 'slot-box' + (s ? ' filled' : ''); b.textContent = s ? s.t : '___';
+              b.addEventListener('click', () => { if (!done && s) { slots[idx] = null; drawSK(); } });
+              slotsEl.appendChild(b);
+            });
+            bankEl.innerHTML = '';
+            bank.forEach(tile => {
+              const b = document.createElement('button'); b.type = 'button'; b.className = 'tile-btn'; b.textContent = tile.t; b.disabled = slots.some(s => s && s.id === tile.id) || done;
+              b.addEventListener('click', () => {
+                const empty = slots.findIndex(s => s === null); if (empty === -1 || done) return;
+                slots[empty] = tile; playTone(560, 0.08); speak(tile.t.toLowerCase()); drawSK();
+                if (!slots.includes(null)) {
+                  if (slots.map(x => x.t).join('') === item.word) {
+                    done = true; fb.style.color = '#16a34a'; fb.textContent = `Hebat! ${item.parts.join(' - ')} = ${item.word} ⭐`;
+                    playSuccess(); speak(item.word); reward('bindo', 1); setTimeout(renderBindo, 1600);
+                  } else { fb.style.color = '#dc2626'; fb.textContent = 'Belum pas, ketuk kotak untuk ganti ya!'; playError(); }
+                }
+              });
+              bankEl.appendChild(b);
+            });
+          }
+          drawSK();
+        } else if (currentGrade === 2) {
+          content.innerHTML = `<div class="card-grid" id="b2Grid"></div>`;
+          const grid = document.getElementById('b2Grid');
+          DATA_BINDO[2].kartu.forEach(k => {
+            const c = document.createElement('div'); c.className = 'info-card';
+            c.innerHTML = `<span class="big">${k.icon}</span><div class="title">${k.title}</div><div class="desc">${k.desc}</div>`;
+            c.addEventListener('click', () => { playTone(540, 0.08); speak(`${k.title}. ${k.desc}`); });
+            grid.appendChild(c);
+          });
+        } else {
+          lockQuiz = false;
+          const b = DATA_BINDO[3].bacaan[Math.floor(Math.random() * DATA_BINDO[3].bacaan.length)];
+          content.innerHTML = `
+            <div class="quiz-wrap">
+              <div class="story-passage"><h3 style="margin-bottom:6px; color:var(--primary);">📖 ${b.judul}</h3><p>${b.teks}</p><div style="margin-top:10px;"><button type="button" id="readStoryBtn" class="action-btn">🔊 Bacakan Cerita</button></div></div>
+              <div class="question-box">${b.tanya}</div>
+              <div class="options-grid" id="b3Opts"></div><div class="feedback" id="b3Fb"></div>
+            </div>
+          `;
+          document.getElementById('readStoryBtn').addEventListener('click', () => speak(`${b.judul}. ${b.teks}`));
+          const wrap = document.getElementById('b3Opts'), fb = document.getElementById('b3Fb');
+          [...b.opts].sort(() => 0.5 - Math.random()).forEach(opt => {
+            const btn = document.createElement('button'); btn.className = 'opt-btn'; btn.type = 'button'; btn.textContent = opt;
+            btn.addEventListener('click', () => {
+              if (lockQuiz) return;
+              if (opt === b.ans) { lockQuiz = true; btn.classList.add('correct'); fb.style.color = '#16a34a'; fb.textContent = 'Pintar! Jawabanmu benar ⭐'; playSuccess(); reward('bindo', 1); setTimeout(renderBindo, 1500); }
+              else { btn.classList.add('wrong'); fb.style.color = '#dc2626'; fb.textContent = 'Coba baca lagi ceritanya pelan-pelan ya!'; playError(); setTimeout(() => btn.classList.remove('wrong'), 450); }
+            });
+            wrap.appendChild(btn);
+          });
+        }
+      } else {
+        runQuizFromBank(DATA_BINDO[currentGrade].kuis, content, 'bindo', renderBindo);
+      }
+    }
+
+    function renderIpas() {
+      const modes = [{ id: 'materi', label: '📖 Kartu Materi' }, { id: 'kuis', label: '🎯 Kuis IPAS & PPKn' }];
+      if (!modes.some(m => m.id === subMode)) subMode = 'materi';
+      stage.innerHTML = `
+        <h2 class="stage-title">🌿 IPAS &amp; PPKn Kelas ${currentGrade} SD</h2>
+        <div class="sub-tabs">${modes.map(m => `<button type="button" class="sub-tab ${subMode === m.id ? 'active' : ''}" data-sub="${m.id}">${m.label}</button>`).join('')}</div>
+        <div id="ipasContent"></div>
+      `;
+      document.querySelectorAll('.sub-tab').forEach(b => b.addEventListener('click', () => { playTone(620, 0.07); subMode = b.dataset.sub; renderIpas(); }));
+      const content = document.getElementById('ipasContent');
+
+      if (subMode === 'materi') {
+        content.innerHTML = `<div class="card-grid" id="ipasGrid"></div>`;
+        const grid = document.getElementById('ipasGrid');
+        DATA_IPAS[currentGrade].materi.forEach(m => {
+          const c = document.createElement('div'); c.className = 'info-card';
+          c.innerHTML = `<span class="big">${m.icon}</span><div class="title" style="color:var(--green);">${m.title}</div><div class="desc">${m.desc}</div>`;
+          c.addEventListener('click', () => { playTone(560, 0.08); speak(`${m.title}. ${m.desc}`); });
+          grid.appendChild(c);
+        });
+      } else {
+        runQuizFromBank(DATA_IPAS[currentGrade].kuis, content, 'ipas', renderIpas);
+      }
+    }
+
+    function renderEng() {
+      const modes = [{ id: 'vocab', label: '🔊 Kosakata (Vocabulary)' }, { id: 'kuis', label: '🎯 Kuis Bahasa Inggris' }];
+      if (!modes.some(m => m.id === subMode)) subMode = 'vocab';
+      stage.innerHTML = `
+        <h2 class="stage-title">🇬🇧 Bahasa Inggris Kelas ${currentGrade} SD</h2>
+        <div class="sub-tabs">${modes.map(m => `<button type="button" class="sub-tab ${subMode === m.id ? 'active' : ''}" data-sub="${m.id}">${m.label}</button>`).join('')}</div>
+        <div id="engContent"></div>
+      `;
+      document.querySelectorAll('.sub-tab').forEach(b => b.addEventListener('click', () => { playTone(620, 0.07); subMode = b.dataset.sub; renderEng(); }));
+      const content = document.getElementById('engContent'), vocab = DATA_ENG[currentGrade];
+
+      if (subMode === 'vocab') {
+        content.innerHTML = `<div class="card-grid" id="engGrid"></div>`;
+        const grid = document.getElementById('engGrid');
+        vocab.forEach(v => {
+          const c = document.createElement('div'); c.className = 'info-card';
+          c.innerHTML = `<span class="big">${v.emoji}</span><div class="title" style="color:var(--purple);">${v.en}</div><div class="desc">Artinya: <strong>${v.id}</strong></div>`;
+          c.addEventListener('click', () => { playTone(600, 0.08); speak(v.en, 'en-US'); });
+          grid.appendChild(c);
+        });
+      } else {
+        lockQuiz = false;
+        const target = vocab[Math.floor(Math.random() * vocab.length)];
+        const opts = [target, ...vocab.filter(x => x.en !== target.en).sort(() => 0.5 - Math.random()).slice(0, 3)].sort(() => 0.5 - Math.random());
+        content.innerHTML = `
+          <div class="quiz-wrap">
+            <div class="question-box">
+              <div style="font-size:3rem; margin-bottom:6px;">${target.emoji}</div>
+              Apa arti kata bahasa Inggris <strong style="color:var(--purple);">"${target.en}"</strong>?
+              <div style="margin-top:10px;"><button type="button" id="engSpeakBtn" class="action-btn">🔊 Dengar Pengucapan</button></div>
+            </div>
+            <div class="options-grid" id="engOpts"></div><div class="feedback" id="engFb"></div>
+          </div>
+        `;
+        document.getElementById('engSpeakBtn').addEventListener('click', () => speak(target.en, 'en-US'));
+        speak(target.en, 'en-US');
+        const wrap = document.getElementById('engOpts'), fb = document.getElementById('engFb');
+        opts.forEach(o => {
+          const btn = document.createElement('button'); btn.className = 'opt-btn'; btn.type = 'button'; btn.textContent = o.id;
+          btn.addEventListener('click', () => {
+            if (lockQuiz) return;
+            if (o.id === target.id) { lockQuiz = true; btn.classList.add('correct'); fb.style.color = '#16a34a'; fb.textContent = `Good job! ${target.en} artinya ${target.id} ⭐`; playSuccess(); reward('eng', 1); setTimeout(renderEng, 1500); }
+            else { btn.classList.add('wrong'); fb.style.color = '#dc2626'; fb.textContent = 'Oops, coba pilih arti yang tepat ya!'; playError(); setTimeout(() => btn.classList.remove('wrong'), 450); }
+          });
+          wrap.appendChild(btn);
+        });
+      }
+    }
+
+    function runQuizFromBank(bank, container, subjectKey, reloadFn) {
+      lockQuiz = false;
+      const item = bank[Math.floor(Math.random() * bank.length)];
+      const opts = [...item.opts].sort(() => 0.5 - Math.random());
+      container.innerHTML = `
+        <div class="quiz-wrap">
+          <div class="question-box">${item.q}<div style="margin-top:12px;"><button type="button" id="qSpeakBtn" class="action-btn">🔊 Bacakan Soal</button></div></div>
+          <div class="options-grid" id="qOpts"></div><div class="feedback" id="qFb"></div>
+        </div>
+      `;
+      document.getElementById('qSpeakBtn').addEventListener('click', () => speak(item.q));
+      const wrap = document.getElementById('qOpts'), fb = document.getElementById('qFb');
+      opts.forEach(opt => {
+        const btn = document.createElement('button'); btn.className = 'opt-btn'; btn.type = 'button'; btn.textContent = opt;
+        btn.addEventListener('click', () => {
+          if (lockQuiz) return;
+          if (opt === item.ans) { lockQuiz = true; btn.classList.add('correct'); fb.style.color = '#16a34a'; fb.textContent = 'Pintar! Jawabanmu benar ⭐'; playSuccess(); speak('Hebat, jawabanmu benar!'); reward(subjectKey, 1); setTimeout(reloadFn, 1500); }
+          else { btn.classList.add('wrong'); fb.style.color = '#dc2626'; fb.textContent = 'Belum tepat, yuk coba lagi! 💪'; playError(); setTimeout(() => btn.classList.remove('wrong'), 450); }
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    // ==============================
+    // 6. MODUL UJIAN HARIAN (10 SOAL + PIAGAM)
+    // ==============================
+    function buildExamQuestions() {
+      const list = [];
+      for (let i = 0; i < 4; i++) {
+        const p = makeMathProblem();
+        list.push({ mapel: '📐 Matematika', q: p.q, opts: p.opts, ans: p.ans });
+      }
+      const bBank = [...DATA_BINDO[currentGrade].kuis].sort(() => 0.5 - Math.random()).slice(0, 2);
+      bBank.forEach(x => list.push({ mapel: '📚 B. Indonesia', q: x.q, opts: [...x.opts].sort(() => 0.5 - Math.random()), ans: x.ans }));
+
+      const iBank = [...DATA_IPAS[currentGrade].kuis].sort(() => 0.5 - Math.random()).slice(0, 2);
+      iBank.forEach(x => list.push({ mapel: '🌿 IPAS & PPKn', q: x.q, opts: [...x.opts].sort(() => 0.5 - Math.random()), ans: x.ans }));
+
+      const vocab = [...DATA_ENG[currentGrade]].sort(() => 0.5 - Math.random());
+      for (let i = 0; i < 2; i++) {
+        const target = vocab[i];
+        const opts = [target.id, ...vocab.filter(v => v.en !== target.en).slice(0, 3).map(v => v.id)].sort(() => 0.5 - Math.random());
+        list.push({ mapel: '🇬🇧 B. Inggris', q: `Apa arti kata "${target.en}" (${target.emoji})?`, opts, ans: target.id });
+      }
+      return list;
+    }
+
+    function renderUjian() {
+      stage.innerHTML = `
+        <h2 class="stage-title">📝 Ujian Harian Kelas ${currentGrade} SD</h2>
+        <div class="quiz-wrap">
+          <div class="question-box">
+            <div style="font-size:3.2rem; margin-bottom:8px;">🎓</div>
+            <p>Ujian terdiri dari <strong>10 soal campuran</strong> (Matematika, B. Indonesia, IPAS &amp; PPKn, dan B. Inggris).</p>
+            <p style="margin-top:8px; font-size:1rem; color:var(--muted-text);">Nilai Tertinggi Kelas ${currentGrade}: <strong>${bestExam[currentGrade] || 0} / 100</strong></p>
+            <div style="margin-top:16px;"><button type="button" id="startExamBtn" class="action-btn" style="background:var(--teal); color:white; border-bottom-color:var(--teal-dark); font-size:1.1rem; padding:12px 26px;">🚀 Mulai Ujian Sekarang</button></div>
+          </div>
+        </div>
+      `;
+      document.getElementById('startExamBtn').addEventListener('click', startExam);
+    }
+
+    function startExam() {
+      const questions = buildExamQuestions();
+      let idx = 0, correctCount = 0;
+
+      function drawExamStep() {
+        if (idx >= questions.length) {
+          const score = correctCount * 10;
+          if (score > (bestExam[currentGrade] || 0)) bestExam[currentGrade] = score;
+          const bonus = score === 100 ? 5 : (score >= 70 ? 3 : 1);
+          reward(null, bonus);
+          const predikat = score >= 90 ? 'Sangat Baik (A) 🌟' : (score >= 70 ? 'Baik (B) 👍' : 'Terus Berlatih (C) 💪');
+          playSuccess();
+          speak(`Ujian selesai! Nilai ${studentName} adalah ${score}`);
+
+          stage.innerHTML = `
+            <h2 class="stage-title">🎉 Hasil Ujian Kelas ${currentGrade} SD</h2>
+            <div class="certificate">
+              <div style="font-size:3rem;">🏆</div>
+              <h3 style="color:var(--purple); margin-bottom:4px;">PIAGAM PINTAR SD</h3>
+              <p>Diberikan kepada:</p>
+              <h2 style="font-size:1.7rem; color:var(--primary); margin:6px 0;">${studentAvatar} ${studentName}</h2>
+              <p>Telah menyelesaikan Ujian Harian Kelas ${currentGrade} SD</p>
+              <div class="cert-score">${score} / 100</div>
+              <p style="font-weight:700; margin-bottom:8px;">Predikat: ${predikat}</p>
+              <p style="font-size:0.95rem; color:#475569; margin-bottom:16px;">Jawaban Benar: ${correctCount} dari 10 soal • Bonus: +${bonus} ⭐</p>
+              <button type="button" id="retryExamBtn" class="action-btn">🔄 Ujian Lagi</button>
+            </div>
+          `;
+          document.getElementById('retryExamBtn').addEventListener('click', startExam);
+          return;
+        }
+
+        lockQuiz = false;
+        const cur = questions[idx];
+        const pct = Math.round(((idx) / questions.length) * 100);
+        stage.innerHTML = `
+          <h2 class="stage-title">📝 Ujian Soal ${idx + 1} dari ${questions.length}</h2>
+          <div class="quiz-wrap">
+            <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+            <div style="font-weight:700; color:var(--teal); margin-bottom:8px;">${cur.mapel}</div>
+            <div class="question-box">${cur.q}</div>
+            <div class="options-grid" id="examOpts"></div>
+            <div class="feedback" id="examFb"></div>
+          </div>
+        `;
+        const wrap = document.getElementById('examOpts'), fb = document.getElementById('examFb');
+        cur.opts.forEach(opt => {
+          const btn = document.createElement('button'); btn.className = 'opt-btn'; btn.type = 'button'; btn.textContent = opt;
+          btn.addEventListener('click', () => {
+            if (lockQuiz) return;
+            lockQuiz = true;
+            if (opt === cur.ans) {
+              correctCount++; btn.classList.add('correct'); fb.style.color = '#16a34a'; fb.textContent = 'Benar! +10 poin ✅'; playTone(700, 0.12, 'triangle');
+            } else {
+              btn.classList.add('wrong'); fb.style.color = '#dc2626'; fb.textContent = `Kurang tepat! Jawaban benar: ${cur.ans}`; playError();
+            }
+            idx++;
+            setTimeout(drawExamStep, 1200);
+          });
+          wrap.appendChild(btn);
+        });
+      }
+      drawExamStep();
+    }
+
+    // ==============================
+    // 7. RAPOR, TIMER & PENGATURAN PASSWORD
+    // ==============================
+    function renderRapor() {
+      stage.innerHTML = `
+        <h2 class="stage-title">🏆 Rapor Siswa &amp; Pengaturan Orang Tua</h2>
+
+        <div class="box-panel">
+          <p style="font-weight:700; margin-bottom:8px;">Pilih Avatar &amp; Nama Siswa:</p>
+          <div>${AVATARS.map(av => `<button type="button" class="avatar-btn ${av === studentAvatar ? 'selected' : ''}" data-av="${av}">${av}</button>`).join('')}</div>
+          <div style="margin-top:10px;">
+            <input type="text" id="nameInput" class="text-inp" maxlength="18" value="${studentName}" placeholder="Nama siswa..." />
+            <button type="button" id="saveNameBtn" class="action-btn">💾 Simpan Nama</button>
+          </div>
+        </div>
+
+        <h3 style="text-align:center; margin-bottom:12px;">📊 Rapor Jawaban Benar (Total Bintang: ⭐ ${stars})</h3>
+        <div class="rapor-grid">
+          <div class="rapor-item"><div>📐 Matematika</div><div class="rapor-score">${scores.mtk}</div></div>
+          <div class="rapor-item"><div>📚 B. Indonesia</div><div class="rapor-score">${scores.bindo}</div></div>
+          <div class="rapor-item"><div>🌿 IPAS &amp; PPKn</div><div class="rapor-score">${scores.ipas}</div></div>
+          <div class="rapor-item"><div>🇬🇧 B. Inggris</div><div class="rapor-score">${scores.eng}</div></div>
+        </div>
+
+        <div class="box-panel timer">
+          <h3 style="color:var(--blue-dark); margin-bottom:10px;">⏱️ Batas Waktu Belajar (Otomatis Mengunci)</h3>
+          <div class="sub-tabs" style="margin-bottom:4px;">
+            ${[0, 15, 30, 45].map(m => `<button type="button" class="sub-tab ${timeLimitMins === m ? 'active' : ''}" data-mins="${m}">${m === 0 ? 'Tanpa Batas' : m + ' Menit'}</button>`).join('')}
+          </div>
+        </div>
+
+        <div class="box-panel security">
+          <h3 style="color:var(--purple); margin-bottom:10px;">🔐 Pengaturan Password Buka Aplikasi</h3>
+          <div style="margin-bottom:12px;">
+            <button type="button" id="toggleLockBtn" class="action-btn" style="background:${lockEnabled ? '#38b000' : '#94a3b8'}; color:white; border-bottom-color:${lockEnabled ? '#267a00' : '#64748b'};">
+              ${lockEnabled ? '✅ Kunci Password Saat Buka: AKTIF' : '⛔ Kunci Password Saat Buka: MATI'}
+            </button>
+          </div>
+          <div>
+            <input type="password" id="oldPassInp" class="text-inp" placeholder="Password Lama" />
+            <input type="password" id="newPassInp" class="text-inp" placeholder="Password Baru (min 4)" />
+            <button type="button" id="changePassBtn" class="action-btn">🔑 Ubah Password</button>
+          </div>
+          <div id="passMsg" style="margin-top:8px; font-weight:700; min-height:22px;"></div>
+        </div>
+
+        <div style="text-align:center;">
+          <button type="button" id="resetRaporBtn" class="btn-pill lock">🗑️ Reset Nilai &amp; Bintang</button>
+        </div>
+      `;
+
+      document.querySelectorAll('.avatar-btn').forEach(b => b.addEventListener('click', () => {
+        studentAvatar = b.dataset.av; localStorage.setItem('pintarSdAvatar', studentAvatar);
+        playTone(600, 0.08); syncHeader(); renderRapor();
+      }));
+
+      document.getElementById('saveNameBtn').addEventListener('click', () => {
+        const val = document.getElementById('nameInput').value.trim();
+        if (val) { studentName = val; localStorage.setItem('pintarSdName', studentName); syncHeader(); playSuccess(); speak(`Halo ${studentName}`); }
+      });
+
+      document.querySelectorAll('[data-mins]').forEach(b => b.addEventListener('click', () => {
+        timeLimitMins = Number(b.dataset.mins);
+        localStorage.setItem('pintarSdTimeLimit', timeLimitMins);
+        remainingSecs = timeLimitMins * 60;
+        startTimer();
+        playTone(580, 0.08);
+        renderRapor();
+      }));
+
+      document.getElementById('toggleLockBtn').addEventListener('click', () => {
+        lockEnabled = !lockEnabled; localStorage.setItem('pintarSdLockEnabled', lockEnabled);
+        playTone(540, 0.08); renderRapor();
+      });
+
+      document.getElementById('changePassBtn').addEventListener('click', () => {
+        const oldP = document.getElementById('oldPassInp').value.trim(), newP = document.getElementById('newPassInp').value.trim();
+        const msg = document.getElementById('passMsg');
+        if (hashPass(oldP) !== savedPassHash) { msg.style.color = '#dc2626'; msg.textContent = 'Password lama tidak sesuai!'; playError(); return; }
+        if (newP.length < 4) { msg.style.color = '#dc2626'; msg.textContent = 'Password baru minimal 4 karakter!'; playError(); return; }
+        savedPassHash = hashPass(newP); localStorage.setItem('pintarSdPassHash', savedPassHash);
+        document.getElementById('oldPassInp').value = ''; document.getElementById('newPassInp').value = '';
+        msg.style.color = '#16a34a'; msg.textContent = 'Password baru berhasil disimpan! 🎉'; playSuccess();
+      });
+
+      document.getElementById('resetRaporBtn').addEventListener('click', () => {
+        if (confirm('Yakin ingin mengulang semua bintang dan nilai rapor dari 0?')) {
+          stars = 0; scores = { mtk: 0, bindo: 0, ipas: 0, eng: 0 }; bestExam = { 1: 0, 2: 0, 3: 0 };
+          saveStats(); syncHeader(); renderRapor();
+        }
+      });
+    }
+
+    // ==============================
+    // 8. NAVIGASI & PWA
+    // ==============================
+    const tabMap = { mtk: renderMath, bindo: renderBindo, ipas: renderIpas, eng: renderEng, ujian: renderUjian, rapor: renderRapor };
+
+    function renderActiveTab() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === currentTab));
+      if (tabMap[currentTab]) tabMap[currentTab]();
+    }
+
+    document.querySelectorAll('.grade-btn').forEach(btn => btn.addEventListener('click', () => {
+      currentGrade = Number(btn.dataset.grade); localStorage.setItem('pintarSdGrade', currentGrade);
+      playTone(640, 0.08); syncHeader(); renderActiveTab();
+    }));
+
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => {
+      currentTab = btn.dataset.tab;
+      subMode = (currentTab === 'bindo' || currentTab === 'ipas') ? 'materi' : (currentTab === 'eng' ? 'vocab' : 'latihan');
+      playTone(660, 0.08); renderActiveTab();
+    }));
+
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      isNight = !isNight; localStorage.setItem('pintarSdNight', isNight); playTone(isNight ? 420 : 680, 0.1); applyTheme();
+    });
+
+    document.getElementById('soundToggle').addEventListener('click', (e) => {
+      isMuted = !isMuted;
+      if (isMuted && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      e.target.classList.toggle('muted', isMuted);
+      e.target.textContent = isMuted ? '🔇 Mati' : '🔊 Hidup';
+      if (!isMuted) { playTone(600, 0.1); speak('Suara aktif'); }
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; installBtn.style.display = 'inline-block'; });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') installBtn.style.display = 'none';
+      deferredPrompt = null;
+    });
+
+    // Inisialisasi
+    renderActiveTab();
+    if (lockEnabled) {
+      showLockScreen();
+    } else {
+      lockOverlay.classList.add('hidden');
+      startTimer();
+    }
+  </script>
+</body>
+</html>
