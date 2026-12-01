@@ -1,0 +1,18 @@
+{
+  "name": "Pintar SD - Kelas 1, 2 & 3",
+  "short_name": "Pintar SD",
+  "description": "Aplikasi belajar anak SD kelas 1 sampai 3 lengkap dengan ujian harian, timer belajar, dan kunci password.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#dff4ff",
+  "theme_color": "#1982c4",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
